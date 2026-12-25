@@ -1,185 +1,390 @@
-/* =======================
-   Global Styles
-   ======================= */
-   :root {
-    --primary: #6ead02; 
-    --primary-hover: #a6c570;
-    --secondary: white;
-    --bg: #f3f4f6;
-    --text: #f3f4f6;
+/* =========================================================================
+   Drum Sequencer
+   Paper + red theme, matched to https://oliverkiranbrown.com
+   Everything in the grid is sized from the custom properties below, so the
+   layout shrinks with the viewport instead of overflowing it.
+   ========================================================================= */
+
+/* --- Fonts: the same files the main site serves (CORS is open) ---------- */
+@font-face {
+    font-family: "Areal Mono";
+    src: url("https://oliverkiranbrown.com/fonts/ABCArealMonoVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
 }
+
+@font-face {
+    font-family: "BionixFat";
+    src: url("https://oliverkiranbrown.com/fonts/BionixFat-vnmEM.otf") format("opentype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* --- Theme tokens ------------------------------------------------------ */
+:root {
+    --paper: #ffffff;
+    --paper-2: #eeeeee;
+    --line: #dddddd;
+    --line-strong: #222222;
+    --ink: #222222;
+    --ink-strong: #000000;
+    --muted: #555555;
+    --red: #ff0000;
+    --red-dark: #c40000;
+    --red-ghost: rgba(255, 0, 0, 0.12);
+
+    --font-mono: "Areal Mono", ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+    --font-title: "BionixFat", var(--font-mono);
+
+    /* grid geometry */
+    --label-w: 96px;
+    --col-gap: 4px;
+    --row-gap: 10px;
+    --panel-pad: clamp(8px, 1.8vw, 18px);
+    --step-max: 34px;
+
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
 
 body {
-    font-family: 'Fira Code', 'Courier New', Courier, monospace;
-    padding: 20px;
-    background-color: #3e610061;
-    background-size: 400% 400%;
-    animation: gradientBG 15s ease infinite;
-}
-
-body::after {
-    content: "";
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    opacity: 0.05;
-    pointer-events: none;
-}
-
-h1 {
-    margin-bottom: 20px;
-    font-weight: 600;
-    text-align: center;
-}
-
-/* =======================
-   Sequencer Grid
-   ======================= */
-#sequencer {
+    margin: 0;
+    min-height: 100dvh;
+    padding: clamp(8px, 2.2vw, 20px);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin: 0 auto;
-    align-items: center;            /* center the entire sequencer horizontally */
-    border: 1px solid black;      /* white border around the sequencer */
-    border-radius: 12px;            /* rounded corners */
-    padding: 20px;
-}
-
-body {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;    /* vertical centering */
-    align-items: center;        /* horizontal centering */
-    min-height: 100vh;          /* full height */
-    margin: 0;                  /* remove default body margin */
-}
-
-.row {
-    display: flex;
     align-items: center;
-    gap: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    line-height: 1.5;
+    overflow-x: hidden; /* safety net: never pan sideways on a phone */
+}
+
+/* vertical centring that cannot clip the top of the page on short screens */
+.shell {
+    width: 100%;
+    max-width: 760px;
+    margin-block: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(10px, 2.2vh, 22px);
+}
+
+/* --- Title ------------------------------------------------------------- */
+h1 {
+    margin: 0;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-style: italic;
+    font-size: clamp(1.15rem, 4.8vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    text-align: center;
+    color: var(--ink-strong);
+    text-shadow: 0.03em 0.03em 0 var(--red);
+}
+
+::selection {
+    background: var(--red);
+    color: var(--paper);
+}
+
+/* --- Sequencer card ---------------------------------------------------- */
+#sequencer {
+    width: 100%;
+    max-width: calc(
+        var(--label-w) + 16 * var(--step-max) + 15 * var(--col-gap) +
+        2 * var(--panel-pad) + 4px
+    );
+    display: flex;
+    flex-direction: column;
+    gap: var(--row-gap);
+    padding: var(--panel-pad);
+    border: 2px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--paper);
+    box-shadow: 0 1px 0 var(--red);
+}
+
+/* One instrument = one grid: a label column plus 16 fluid step columns.
+   minmax(0, 1fr) is the whole trick - tracks shrink instead of overflowing. */
+.row {
+    width: 100%;
+    max-width: calc(
+        var(--label-w) + 16 * var(--step-max) + 15 * var(--col-gap)
+    );
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: var(--label-w) repeat(16, minmax(0, 1fr));
+    column-gap: var(--col-gap);
+    row-gap: var(--row-gap);
+    align-items: center;
 }
 
 .row-label {
-    width: 87px;       /* fixed width for all labels */
-    margin-right: 8px;
-    color: white;      /* adjust to match your theme */
+    font-size: clamp(0.62rem, 1.6vw, 0.875rem);
+    line-height: 1.2;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
+/* --- Steps ------------------------------------------------------------- */
 .step {
-    width: 30px;
-    height: 30px;
-    border: 1px solid #333;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper);
     cursor: pointer;
-    transition: all 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease, border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
-.step.active {
-    background-color: var(--primary);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-}
-
-.step.current {
-    border-color: var(--secondary);
+/* beat markers on steps 1, 5, 9 and 13 - the row label is the first grid
+   child, so the first step is :nth-child(2) */
+.step:nth-child(4n + 2) {
+    border-left: 2px solid #b6b6b6;
 }
 
 .step:hover {
-    transform: scale(1.05);
+    border-color: var(--red);
+    background: var(--red-ghost);
 }
 
-h1 {
-    color: white;
+.step.active {
+    background: var(--red);
+    border-color: var(--red);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-label {
-    color: white;
+.step.active:hover {
+    background: var(--red-dark);
+    border-color: var(--red-dark);
 }
 
-/* =======================
-   Buttons
-   ======================= */
-button {
-    background-color: var(--primary);
-    font-family: 'Fira Code', 'Courier New', Courier, monospace;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 12px 24px;
-    font-size: 16px;
-    cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    transition: all 0.2s ease-in-out;
-    display: inline-block;
-    margin-top: 20px;
+/* playhead */
+.step.current {
+    outline: 2px solid var(--ink-strong);
+    outline-offset: 1px;
+    z-index: 1;
 }
 
-button:hover {
-    background-color: var(--primary-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+.step.current.active {
+    box-shadow: 0 0 0 3px var(--red-ghost), 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-button:active {
-    transform: translateY(0);
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+.step:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
 }
 
-/* =======================
-   Range Slider (BPM)
-   ======================= */
-input[type=range] {
-    -webkit-appearance: none;
-    width: 400px;
-    height: 8px;
-    background: #111;
-    border-radius: 4px;
-    
-    outline: none;
-    margin-top: 10px;
-    margin-bottom: 10px;
-    transition: 0.2s ease;
+/* --- Tempo ------------------------------------------------------------- */
+.tempo {
+    width: 100%;
+    max-width: 460px;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(6px, 1.5vw, 12px);
 }
 
-input[type=range]::-webkit-slider-thumb {
+.tempo label {
+    font-size: clamp(0.62rem, 1.6vw, 0.75rem);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+#bpm-value {
+    min-width: 2.5ch;
+    font-size: clamp(0.8rem, 2vw, 0.95rem);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--ink-strong);
+}
+
+/* --- Range slider (BPM) ------------------------------------------------ */
+#bpm {
     -webkit-appearance: none;
     appearance: none;
-    width: 20px;
+    width: 100%;
     height: 20px;
-    background: var(--primary);
-    border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    transition: 0.2s ease, transform 0.1s ease;
-}
-
-input[type=range]::-webkit-slider-thumb:hover {
-    background: var(--primary-hover);
-    transform: scale(1.1);
-}
-
-input[type=range]::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    background: var(--primary);
-    border-radius: 50%;
+    margin: 0;
+    background: transparent;
     cursor: pointer;
 }
 
-label {
+#bpm::-webkit-slider-runnable-track {
+    height: 2px;
+    border-radius: 2px;
+    background: var(--line-strong);
+}
+
+#bpm::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -7px; /* centre 16px thumb on the 2px track */
+    border-radius: 50%;
+    border: 2px solid var(--paper);
+    background: var(--red);
+    box-shadow: 0 0 0 1px var(--line-strong);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+#bpm::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+    background: var(--red-dark);
+}
+
+#bpm::-moz-range-track {
+    height: 2px;
+    border-radius: 2px;
+    background: var(--line-strong);
+}
+
+#bpm::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--paper);
+    background: var(--red);
+    box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+#bpm:focus-visible { outline: none; }
+
+#bpm:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 4px var(--red-ghost);
+}
+
+#bpm:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 4px var(--red-ghost);
+}
+
+/* --- Buttons ----------------------------------------------------------- */
+.controls {
+    width: 100%;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 500;
-    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(6px, 1.6vw, 10px);
 }
 
+.controls button {
+    font-family: var(--font-mono);
+    font-size: clamp(0.78rem, 2.4vw, 0.95rem);
+    padding: 0.5rem clamp(0.85rem, 3.2vw, 1.75rem);
+    border: 1.5px solid var(--ink-strong);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink-strong);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, color 0.18s ease,
+        border-color 0.18s ease, transform 0.12s ease;
+}
+
+.controls button:hover {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--paper);
+}
+
+.controls button:active { transform: translateY(1px); }
+
+.controls button:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+}
+
+.controls #start {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--paper);
+}
+
+.controls #start:hover {
+    background: var(--red-dark);
+    border-color: var(--red-dark);
+}
+
+/* --- Particle canvas --------------------------------------------------- */
 #bg-canvas {
     position: fixed;
     inset: 0;
     z-index: -1;
     display: block;
-  }
+    pointer-events: none;
+}
+
+/* --- Narrow screens: trim the label column ----------------------------- */
+@media (max-width: 640px) {
+    :root {
+        --label-w: 64px;
+        --col-gap: 3px;
+        --row-gap: 8px;
+    }
+
+    .row-label { font-size: 0.68rem; }
+}
+
+/* --- Phones: label moves above its row, so all 16 pads get full width --- */
+@media (max-width: 520px) {
+    :root {
+        --col-gap: 2px;
+        --row-gap: 6px;
+    }
+
+    #sequencer { max-width: 100%; }
+
+    .row {
+        grid-template-columns: repeat(16, minmax(0, 1fr));
+        row-gap: 4px;
+        max-width: 100%;
+    }
+
+    .row-label {
+        grid-column: 1 / -1;
+        font-size: 0.6rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+}
+
+/* --- Short viewports (landscape phones) -------------------------------- */
+@media (max-height: 460px) {
+    .shell { gap: 6px; }
+    h1 { font-size: 1.1rem; }
+    #sequencer { padding: 6px; gap: 5px; }
+    .row { row-gap: 3px; }
+    .tempo { max-width: 320px; }
+    .controls button { padding: 0.38rem 0.75rem; }
+}
+
+/* --- Reduced motion ---------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

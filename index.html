@@ -1,36 +1,49 @@
 <!DOCTYPE HTML>
 <html lang="en">
-	<head>	
+	<head>
 		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#ffffff" />
+		<meta name="description" content="A 16-step browser drum machine built with Tone.js." />
 		<title>Drum Sequencer</title>
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23ff0000'/%3E%3C/svg%3E" />
 		<link rel="stylesheet" href="style.css">
 	</head>
 	<body>
-		<h1>16-Step Drum Machine</h1>
-		<canvas id="bg-canvas"></canvas>
-		<div id="sequencer">
-			<div class="row" id="kick-row">
-				<span class="row-label">Kick</span>
+		<canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+		<main class="shell">
+			<h1>16-Step Drum Machine</h1>
+
+			<section id="sequencer" aria-label="Drum pattern grid">
+				<div class="row" id="kick-row">
+					<span class="row-label">Kick</span>
+				</div>
+				<div class="row" id="snare-row">
+					<span class="row-label">Snare</span>
+				</div>
+				<div class="row" id="closed_hat-row">
+					<span class="row-label">Closed HH</span>
+				</div>
+				<div class="row" id="open_hat-row">
+					<span class="row-label">Open HH</span>
+				</div>
+			</section>
+
+			<div class="tempo">
+				<label for="bpm">BPM</label>
+				<output id="bpm-value" for="bpm">120</output>
+				<input type="range" id="bpm" min="60" max="200" value="120"
+					aria-label="Tempo in beats per minute" />
 			</div>
-			<div class="row" id="snare-row">
-				<span class="row-label">Snare</span>
+
+			<div class="controls">
+				<button id="start" type="button">Start</button>
+				<button id="stop" type="button">Stop</button>
+				<button id="clear-grid" type="button">Clear</button>
+				<button id="new-pattern" type="button">Groove</button>
 			</div>
-			<div class="row" id="closed_hat-row">
-				<span class="row-label">Closed HH</span>
-			</div>
-			<div class="row" id="open_hat-row">
-				<span class="row-label">Open HH</span>
-			</div>
-		</div>
-		<label for="bpm">BPM: <span id="bpm-value">120</span></label>
-		<input type="range" id="bpm" min="60" max="200" value="120">
-		<div>
-			<button id="start">Start</button>
-			<button id="stop">Stop</button>
-			<button id="clear-grid">Clear</button>
-			<button id="new-pattern">Groove</button>
-		</div>
+		</main>
 
 		<script src="https://unpkg.com/tone"></script>
 		<script src="sequencer.js" defer></script>

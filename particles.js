@@ -4,11 +4,18 @@ const ctx = canvas.getContext('2d');
 let W = window.innerWidth;
 let H = window.innerHeight;
 
-// update the canvas dimensions when the window is resized
+// red ink dots — reads well on the paper background (matches --red in style.css)
+const PARTICLE_COLOR = 'rgba(255, 0, 0, 0.3)';
+
+// update the canvas dimensions when the window is resized or the phone rotates
 function resize() {
+    // keep the physics bounds in sync with the window, otherwise particles
+    // bounce off where the edges used to be
+    W = window.innerWidth;
+    H = window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width  = Math.round(window.innerWidth * dpr);
-    canvas.height = Math.round(window.innerHeight * dpr);
+    canvas.width  = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
     canvas.style.width  = W + 'px';
     canvas.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // map user coords -> device pixels
@@ -50,16 +57,17 @@ class Particle {
     }
     draw(ctx) {
         ctx.beginPath();
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillStyle = PARTICLE_COLOR;
         ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
         ctx.fill();
     }
 }
 
 // generate the particles on page load by adding to the list
-const minCount = 25, maxCount = 100;
+// fewer of them on small screens - the n-body physics is O(n^2)
+const minCount = 20, maxCount = window.innerWidth < 640 ? 45 : 100;
 const count = Math.floor(Math.random() * (maxCount - minCount + 1)) + minCount;
-particles = [];
+const particles = [];
 function spawnRandomParticles() {
     for (let i=0; i<count; i++){
         // anywhere on the page with a non-negligable radius
@@ -131,6 +139,9 @@ function teleportParticlesTo(cx, cy, spread = 60) {
     }
 }
 
+// respect the OS "reduce motion" setting: static dots, no physics, no jumps
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 // schedule teleport every bar via tone.js
 function scheduleTeleport() {
     const doTeleport = () => {
@@ -142,21 +153,27 @@ function scheduleTeleport() {
     };
     Tone.Transport.scheduleRepeat(doTeleport, "1m")
 }
-scheduleTeleport()
+if (!reduceMotion.matches) scheduleTeleport()
 
 let last = performance.now();
 
 function animate(now) {
-    const dt = (now - last) / 1000; // delta time in seconds
+    // clamp dt so a backgrounded tab doesn't fling everything across the screen
+    const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
 
     // clear canvas
     ctx.clearRect(0, 0, W, H);
 
-    // update & draw each particle
-    for (const p of particles) {
-        p.update(dt, W, H);
+    if (!reduceMotion.matches) {
+        // move first, then resolve collisions once for the whole frame
+        for (const p of particles) {
+            p.update(dt, W, H);
+        }
         physicsStep(dt);
+    }
+
+    for (const p of particles) {
         p.draw(ctx);
     }
 

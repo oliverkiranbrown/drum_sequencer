@@ -59,27 +59,38 @@ function update_grid_visuals() {
         const instrument = stepDiv.dataset.instrument;
         const index = parseInt(stepDiv.dataset.step);
         const patternArray = getPatternArray(instrument);
-        if (patternArray[index]) {
-            stepDiv.classList.add("active");
-        } else {
-            stepDiv.classList.remove("active");
-        }
+        const isActive = Boolean(patternArray[index]);
+        stepDiv.classList.toggle("active", isActive);
+        // keep the accessible state in sync with the visuals
+        stepDiv.setAttribute("aria-pressed", String(isActive));
     });
 }
 
 // step counter for place in loop
 let step = 0;
 
+// human readable voice names, used for the accessible label on each step
+const instrument_names = {
+    kick: "Kick",
+    snare: "Snare",
+    closed_hat: "Closed hi-hat",
+    open_hat: "Open hi-hat"
+};
+
 // loop through each voice and create the grid
 for (let instrument of ["kick","snare","closed_hat","open_hat"]) {
     // find the row in the html file
     const row = document.getElementById(instrument + "-row");
-    // add a row of div elements with the instrument and step id
+    // add a row of step buttons with the instrument and step id
     for (let i = 0; i < 16; i++) {
-        const stepDiv = document.createElement("div");
+        // real buttons so they are tappable, focusable and announced properly
+        const stepDiv = document.createElement("button");
+        stepDiv.type = "button";
         stepDiv.classList.add("step");
         stepDiv.dataset.instrument = instrument;
         stepDiv.dataset.step = i;
+        stepDiv.setAttribute("aria-label", `${instrument_names[instrument]} step ${i + 1}`);
+        stepDiv.setAttribute("aria-pressed", "false");
         row.appendChild(stepDiv);
     }
 }
@@ -107,6 +118,7 @@ document.querySelectorAll(".step").forEach(button => {
         // toggle the array for this voice's step (on-off)
         pattern_array[step_index] = pattern_array[step_index] ? 0 : 1;
         button.classList.toggle('active');
+        button.setAttribute('aria-pressed', String(Boolean(pattern_array[step_index])));
     });
 });
 
